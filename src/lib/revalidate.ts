@@ -1,11 +1,12 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 /**
- * Public pages are dynamic, but revalidation keeps the route cache and any
- * future static segments in sync immediately after an admin change.
+ * Revalidate cached public site data and route caches immediately after an
+ * admin mutation so visitors see updated content on the next request.
  */
 export function revalidatePublic(paths: string[] = ["/"]) {
   try {
+    revalidateTag("site-data", { expire: 0 });
     revalidatePath("/", "layout");
     for (const path of paths) {
       revalidatePath(path);

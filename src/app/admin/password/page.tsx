@@ -1,44 +1,102 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Lock } from "lucide-react";
+import { adminFetch } from "../api";
 
 export default function PasswordPage() {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    setSuccess(false);
+    try {
+      await adminFetch("/password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setSuccess(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <div className="max-w-md mx-auto space-y-6 py-8">
+    <div className="mx-auto max-w-md space-y-6 py-8">
       <div className="glass-card rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="mb-4 flex items-center gap-3">
           <Lock className="h-5 w-5 text-violet-300" />
           <h2 className="font-display text-xl font-bold tracking-[-0.03em] text-white">
             Change Password
           </h2>
         </div>
-        <p className="text-sm text-white/40 mb-6">
+        <p className="mb-6 text-sm text-white/45">
           Choose a strong password (at least 12 characters with a letter and a number).
         </p>
 
-        <form className="space-y-4">
+        {error ? <div className="alert alert-error mb-4">{error}</div> : null}
+        {success ? (
+          <div className="alert alert-success mb-4">
+            Password updated. Other active sessions have been signed out.
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="field">
-            <span className="label">Current Password</span>
-            <input className="input w-full" type="password" required />
+            <label className="label">Current Password</label>
+            <input
+              className="input w-full"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
           </div>
 
           <div className="field">
-            <span className="label">New Password</span>
-            <input className="input w-full" type="password" required minLength={12} />
-            <p className="text-[0.58rem] text-white/25">
+            <label className="label">New Password</label>
+            <input
+              className="input w-full"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              minLength={12}
+              autoComplete="new-password"
+            />
+            <p className="text-[0.6rem] text-white/30">
               At least 12 characters, one letter and one number.
             </p>
           </div>
 
           <div className="field">
-            <span className="label">Confirm New Password</span>
-            <input className="input w-full" type="password" required />
+            <label className="label">Confirm New Password</label>
+            <input
+              className="input w-full"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              autoComplete="new-password"
+            />
           </div>
 
-          <button
-            className="w-full h-11 rounded-xl border border-violet-500/30 bg-gradient-to-r from-violet-500 to-indigo-500 text-sm font-medium text-white shadow-[0_0_20px_rgba(139,92,246,0.3)] transition-all hover:shadow-[0_0_30px_rgba(139,92,246,0.5)]"
-          >
-            Change Password
+          <button type="submit" disabled={submitting} className="btn btn-primary w-full">
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {submitting ? "Updating…" : "Change Password"}
           </button>
         </form>
       </div>

@@ -124,7 +124,12 @@ export function HeroVisual({ hero }: { hero: HeroSettings }) {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          setVisible(true);
+          observer.disconnect();
+          if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(() => setVisible(true), { timeout: 600 });
+          } else {
+            globalThis.setTimeout(() => setVisible(true), 120);
+          }
         }
       },
       { rootMargin: "180px", threshold: 0.05 },

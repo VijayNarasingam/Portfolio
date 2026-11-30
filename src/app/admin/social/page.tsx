@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -23,22 +23,22 @@ export default function SocialLinksPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await json<{ socialLinks: SocialLink[] }>("/api/admin/social-links");
-      setLinks(data.socialLinks);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    json<{ socialLinks: SocialLink[] }>("/api/admin/social-links")
+      .then((data) => {
+        if (!cancelled) setLinks(data.socialLinks);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleDelete(link: SocialLink) {
     if (!window.confirm(`Delete "${link.platform}"? This cannot be undone.`)) return;

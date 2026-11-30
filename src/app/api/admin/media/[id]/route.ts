@@ -1,41 +1,43 @@
 import { NextRequest } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mediaAssets } from "@/lib/db/schema";
 import { ApiError, handleApiError, noStoreJson, parseBody } from "@/lib/api";
 import { requireAdminApi } from "@/lib/auth/session";
 import { logAudit } from "@/lib/auth/audit";
 import { mediaAltSchema } from "@/lib/validation/schemas";
+import { isUuid } from "@/lib/utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest) {
+const mediaMetaColumns = {
+  id: mediaAssets.id,
+  filename: mediaAssets.filename,
+  mimeType: mediaAssets.mimeType,
+  size: mediaAssets.size,
+  width: mediaAssets.width,
+  height: mediaAssets.height,
+  alt: mediaAssets.alt,
+  createdAt: mediaAssets.createdAt,
+};
+
+export async function GET(request: NextRequest, { params }: Params) {
   try {
     await requireAdminApi(request, { csrf: false });
-    const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get("limit") ?? "50", 10) || 50, 200);
-    const offset = parseInt(searchParams.get("offset") ?? "0", 10) || 0;
+    const { id } = await params;
+    if (!isUuid(id)) throw new ApiError(404, "NOT_FOUND", "Media not found.");
 
-    const rows = await db
-      .select({
-        id: mediaAssets.id,
-        filename: mediaAssets.filename,
-        mimeType: mediaAssets.mimeType,
-        size: mediaAssets.size,
-        width: mediaAssets.width,
-        height: mediaAssets.height,
-        alt: mediaAssets.alt,
-        createdAt: mediaAssets.createdAt,
-      })
+    const [asset] = await db
+      .select(mediaMetaColumns)
       .from(mediaAssets)
-      .orderBy(desc(mediaAssets.createdAt))
-      .limit(limit)
-      .offset(offset);
+      .where(eq(mediaAssets.id, id))
+      .limit(1);
 
-    return noStoreJson({ media: rows });
+    if (!asset) throw new ApiError(404, "NOT_FOUND", "Media not found.");
+    return noStoreJson({ media: asset });
   } catch (error) {
     return handleApiError(error);
   }
@@ -45,6 +47,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await requireAdminApi(request);
     const { id } = await params;
+    if (!isUuid(id)) throw new ApiError(404, "NOT_FOUND", "Media not found.");
 
     const [existing] = await db
       .select({ id: mediaAssets.id, filename: mediaAssets.filename })
@@ -74,9 +77,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
   try {
     const session = await requireAdminApi(request);
     const { id } = await params;
+    if (!isUuid(id)) throw new ApiError(404, "NOT_FOUND", "Media not found.");
 
     const [existing] = await db
-      .select()
+      .select({ id: mediaAssets.id })
       .from(mediaAssets)
       .where(eq(mediaAssets.id, id))
       .limit(1);
@@ -88,7 +92,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       .update(mediaAssets)
       .set({ alt: payload.alt })
       .where(eq(mediaAssets.id, id))
-      .returning();
+      .returning(mediaMetaColumns);
 
     await logAudit({
       adminId: session.admin.id,

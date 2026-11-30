@@ -63,6 +63,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     const [project] = await db
       .update(projects)
       .set({
+        slug,
         title: payload.title,
         summary: payload.summary,
         description: payload.description,

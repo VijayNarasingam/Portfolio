@@ -1,9 +1,36 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Rocket, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, Rocket } from "lucide-react";
+import { adminFetch } from "../api";
+
+type Scope = "all" | "profile" | "settings";
 
 export default function PublishPage() {
+  const [scope, setScope] = useState<Scope>("all");
+  const [publishing, setPublishing] = useState(false);
+  const [error, setError] = useState("");
+  const [publishedAt, setPublishedAt] = useState("");
+
+  async function handlePublish(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPublishing(true);
+    setError("");
+    setPublishedAt("");
+    try {
+      const res = await adminFetch<{ ok: boolean; publishedAt: string }>("/publish", {
+        method: "POST",
+        body: JSON.stringify({ scope }),
+      });
+      setPublishedAt(res.publishedAt);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -11,93 +38,110 @@ export default function PublishPage() {
           <h1 className="font-display text-lg font-bold tracking-[-0.02em] text-white">
             Publish Drafts
           </h1>
-          <p className="text-[0.6rem] text-white/40">
+          <p className="text-[0.65rem] text-white/40">
             Push draft changes from the admin dashboard to the live website.
-            Published content becomes visible to all visitors immediately.
           </p>
         </div>
         <Link
           href="/admin"
-          className="flex items-center gap-2 text-[0.65rem] font-medium text-white/60 hover:text-white transition-colors"
+          className="flex items-center gap-2 text-xs font-medium text-white/60 transition-colors hover:text-white"
         >
           <ArrowRight className="h-3 w-3" /> Back to dashboard
         </Link>
       </div>
 
+      {error ? <div className="alert alert-error">{error}</div> : null}
+      {publishedAt ? (
+        <div className="alert alert-success">
+          Published ({scope}) at {new Date(publishedAt).toLocaleString()}.
+        </div>
+      ) : null}
+
       <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="mb-4 flex items-center gap-3">
           <Rocket className="h-5 w-5 text-violet-300" />
           <h2 className="font-display text-xl font-bold tracking-[-0.03em] text-white">
             Publish Drafts
           </h2>
         </div>
-        <p className="text-sm text-white/40 mb-6">
+        <p className="mb-6 text-sm text-white/45">
           Select what content to publish to the live website.
         </p>
 
-        <form className="space-y-4">
+        <form onSubmit={handlePublish} className="space-y-4">
           <div className="field">
             <span className="label">Publish Scope</span>
-            <div className="grid gap-2 p-3 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="grid gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-sm text-white/80">
+              <label className="flex cursor-pointer items-center gap-2.5">
                 <input
                   type="radio"
                   name="scope"
                   value="all"
-                  defaultChecked
-                  className="rounded border-white/[0.2] bg-[#0a0f22] text-violet-500 focus:ring-violet-500"
+                  checked={scope === "all"}
+                  onChange={() => setScope("all")}
+                  className="text-violet-500 focus:ring-violet-500"
                 />
                 All content (profile, settings, projects, experience, skills, social, services)
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2.5">
                 <input
                   type="radio"
                   name="scope"
                   value="profile"
-                  className="rounded border-white/[0.2] bg-[#0a0f22] text-violet-500 focus:ring-violet-500"
+                  checked={scope === "profile"}
+                  onChange={() => setScope("profile")}
+                  className="text-violet-500 focus:ring-violet-500"
                 />
                 Profile only
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2.5">
                 <input
                   type="radio"
                   name="scope"
                   value="settings"
-                  className="rounded border-white/[0.2] bg-[#0a0f22] text-violet-500 focus:ring-violet-500"
+                  checked={scope === "settings"}
+                  onChange={() => setScope("settings")}
+                  className="text-violet-500 focus:ring-violet-500"
                 />
                 Site settings only
               </label>
             </div>
           </div>
 
-          <div className="pt-4">
+          <div className="pt-2">
             <button
-              className="w-full h-11 rounded-xl border border-violet-500/30 bg-gradient-to-r from-violet-500 to-indigo-500 text-sm font-medium text-white shadow-[0_0_20px_rgba(139,92,246,0.3)] flex items-center justify-center gap-2 transition-all hover:shadow-[0_0_30px_rgba(139,92,246,0.5)]"
+              type="submit"
+              disabled={publishing}
+              className="btn btn-primary w-full"
             >
-              <Rocket className="h-4 w-4" />
-              Publish Now
+              {publishing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Rocket className="h-4 w-4" />
+              )}
+              {publishing ? "Publishing…" : "Publish Now"}
             </button>
           </div>
         </form>
       </div>
 
       <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6">
-        <h3 className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-violet-300/60 mb-4">
+        <h3 className="mb-4 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-violet-300/60">
           What Gets Published
         </h3>
-        <div className="space-y-3">
+        <div className="space-y-3 text-sm">
           {[
             { title: "Profile", desc: "Name, title, about, background, interests, images." },
             { title: "Site Settings", desc: "SEO, hero, contact, footer, section visibility/order, animations." },
             { title: "Projects", desc: "All draft projects become published." },
             { title: "Experience", desc: "All draft experience entries become published." },
             { title: "Skills, Social Links, Services", desc: "All draft entries become published." },
-          ].map((item, i) => (
-            <div key={i} className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-300" />
+          ].map((item) => (
+            <div key={item.title} className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
               <div>
                 <span className="font-semibold text-white">{item.title}</span>
-                <p className="mt-0.5 text-[0.65rem] text-white/40">{item.desc}</p>
+                <p className="mt-0.5 text-xs text-white/40">{item.desc}</p>
               </div>
             </div>
           ))}

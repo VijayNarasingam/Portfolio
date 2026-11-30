@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
   experimental: {
-    optimizePackageImports: ["lucide-react", "simple-icons", "@react-three/drei"],
+    optimizePackageImports: ["lucide-react", "@react-three/drei"],
   },
   async headers() {
     return [

@@ -27,12 +27,14 @@ function isActive(pathname: string, href: string) {
 
 export function SiteHeader({
   profile,
-  settings,
+  contactCta,
+  contactEmail,
   socialLinks,
 }: {
-  profile: ProfileContent;
-  settings: SiteSettings;
-  socialLinks: SocialLinkContent[];
+  profile: Pick<ProfileContent, "name" | "initials" | "title">;
+  contactCta: SiteSettings["hero"]["contactCta"];
+  contactEmail: SiteSettings["contact"]["email"];
+  socialLinks: Array<Pick<SocialLinkContent, "id" | "url" | "label" | "icon">>;
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -131,7 +133,7 @@ export function SiteHeader({
               href="/contact"
               className="btn btn-secondary btn-sm hidden sm:inline-flex"
             >
-              {settings.hero.contactCta}
+              {contactCta}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
             <button
@@ -233,10 +235,10 @@ export function SiteHeader({
                   </a>
                 ))}
                 <a
-                  href={`mailto:${settings.contact.email}`}
+                  href={`mailto:${contactEmail}`}
                   className="ml-auto text-xs font-semibold text-violet-300"
                 >
-                  {settings.contact.email}
+                  {contactEmail}
                 </a>
               </div>
 
@@ -245,7 +247,7 @@ export function SiteHeader({
                 onClick={() => setOpen(false)}
                 className="btn btn-primary mt-4 w-full"
               >
-                {settings.hero.contactCta}
+                {contactCta}
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </motion.div>

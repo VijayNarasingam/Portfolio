@@ -92,7 +92,20 @@ export function HeroSection({
             </div>
 
             <div className="rise mt-7" style={{ animationDelay: "0.28s" }}>
-              <HeroActions hero={settings.hero} profile={profile} />
+              <HeroActions
+                hero={{
+                  primaryCta: settings.hero.primaryCta,
+                  secondaryCta: settings.hero.secondaryCta,
+                  contactCta: settings.hero.contactCta,
+                  badge: settings.hero.badge,
+                }}
+                profile={{
+                  initials: profile.initials,
+                  name: profile.name,
+                  title: profile.title,
+                  profileInfo: profile.profileInfo.slice(0, 2),
+                }}
+              />
             </div>
 
             {stats.length ? (

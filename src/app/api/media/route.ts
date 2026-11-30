@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { mediaAssets } from "@/lib/db/schema";
-import { handleApiError, noStoreJson } from "@/lib/api";
+import { ApiError, handleApiError, noStoreJson } from "@/lib/api";
 import { requireAdminApi } from "@/lib/auth/session";
 import { logAudit } from "@/lib/auth/audit";
 
@@ -46,25 +46,29 @@ export async function POST(request: NextRequest) {
 
     const contentType = request.headers.get("content-type") || "";
     if (!contentType.startsWith("multipart/form-data")) {
-      throw new Error("Content-Type must be multipart/form-data.");
+      throw new ApiError(400, "INVALID_CONTENT_TYPE", "Content-Type must be multipart/form-data.");
     }
 
     const formData = await request.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) {
-      throw new Error("A file field named 'file' is required.");
+      throw new ApiError(400, "MISSING_FILE", "A file field named 'file' is required.");
     }
 
     const altRaw = formData.get("alt");
     const alt = typeof altRaw === "string" ? altRaw : file.name;
 
     if (!ALLOWED_MIME.includes(file.type)) {
-      throw new Error("Unsupported file type. Use PNG, JPG, WebP, GIF, or AVIF images.");
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_MEDIA",
+        "Unsupported file type. Use PNG, JPG, WebP, GIF, or AVIF images.",
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     if (buffer.length > MAX_MEDIA_SIZE) {
-      throw new Error("File is too large. Maximum size is 10 MB.");
+      throw new ApiError(413, "FILE_TOO_LARGE", "File is too large. Maximum size is 10 MB.");
     }
 
     const id = crypto.randomUUID();
@@ -82,7 +86,16 @@ export async function POST(request: NextRequest) {
         alt,
         data: buffer,
       })
-      .returning();
+      .returning({
+        id: mediaAssets.id,
+        filename: mediaAssets.filename,
+        mimeType: mediaAssets.mimeType,
+        size: mediaAssets.size,
+        width: mediaAssets.width,
+        height: mediaAssets.height,
+        alt: mediaAssets.alt,
+        createdAt: mediaAssets.createdAt,
+      });
 
     await logAudit({
       adminId: session.admin.id,

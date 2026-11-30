@@ -224,23 +224,23 @@ export function createKeyboardTexture() {
 }
 
 export function createFloorTexture() {
-  const element = canvas(1024, 1024);
+  const element = canvas(512, 512);
   const ctx = element.getContext("2d");
   if (!ctx) return finish(element);
 
-  ctx.clearRect(0, 0, 1024, 1024);
-  const gradient = ctx.createRadialGradient(512, 512, 40, 512, 512, 500);
+  ctx.clearRect(0, 0, 512, 512);
+  const gradient = ctx.createRadialGradient(256, 256, 20, 256, 256, 250);
   gradient.addColorStop(0, "rgba(79,70,229,0.36)");
   gradient.addColorStop(0.42, "rgba(49,46,129,0.2)");
   gradient.addColorStop(1, "rgba(5,6,15,0)");
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1024, 1024);
+  ctx.fillRect(0, 0, 512, 512);
 
   ctx.strokeStyle = "rgba(139,92,246,0.18)";
-  ctx.lineWidth = 2;
-  for (let radius = 120; radius < 500; radius += 76) {
+  ctx.lineWidth = 1.5;
+  for (let radius = 60; radius < 250; radius += 38) {
     ctx.beginPath();
-    ctx.arc(512, 512, radius, 0, Math.PI * 2);
+    ctx.arc(256, 256, radius, 0, Math.PI * 2);
     ctx.stroke();
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -24,22 +24,22 @@ export default function SkillsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await json<{ skills: Skill[] }>("/api/admin/skills");
-      setSkills(data.skills);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    json<{ skills: Skill[] }>("/api/admin/skills")
+      .then((data) => {
+        if (!cancelled) setSkills(data.skills);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleDelete(skill: Skill) {
     if (!window.confirm(`Delete "${skill.name}"? This cannot be undone.`)) return;

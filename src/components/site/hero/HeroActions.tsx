@@ -35,8 +35,8 @@ export function HeroActions({
   hero,
   profile,
 }: {
-  hero: HeroSettings;
-  profile: ProfileContent;
+  hero: Pick<HeroSettings, "primaryCta" | "secondaryCta" | "contactCta" | "badge">;
+  profile: Pick<ProfileContent, "initials" | "name" | "title" | "profileInfo">;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -84,8 +84,8 @@ function IntroModal({
 }: {
   open: boolean;
   onClose: () => void;
-  profile: ProfileContent;
-  hero: HeroSettings;
+  profile: Pick<ProfileContent, "initials" | "name" | "title" | "profileInfo">;
+  hero: Pick<HeroSettings, "primaryCta" | "secondaryCta" | "contactCta" | "badge">;
 }) {
   const reduced = useReducedMotion();
   const [cursor, setCursor] = useState(0);

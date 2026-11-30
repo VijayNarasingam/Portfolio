@@ -211,7 +211,7 @@ export default function AdminDashboard() {
           </h2>
           <div className="grid gap-3">
             {[
-              { icon: <User className="h-4 w-4" />, label: "Edit Profile", href: "/admin/settings", color: "bg-violet-500/20 text-violet-300" },
+              { icon: <User className="h-4 w-4" />, label: "Edit Profile", href: "/admin/profile", color: "bg-violet-500/20 text-violet-300" },
               { icon: <ArrowRight className="h-4 w-4" />, label: "Add Project", href: "/admin/projects/new", color: "bg-sky-500/20 text-sky-300" },
               { icon: <Sparkles className="h-4 w-4" />, label: "Manage Skills", href: "/admin/skills", color: "bg-emerald-500/20 text-emerald-300" },
               { icon: <Folder className="h-4 w-4" />, label: "Add Experience", href: "/admin/experiences/new", color: "bg-orange-500/20 text-orange-300" },

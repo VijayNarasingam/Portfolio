@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE = "vn_admin_session";
 
-export async function middleware(request: Request) {
-  const { pathname } = new URL(request.url);
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
   const isLogin = pathname === "/admin/login";
   const isAdmin = pathname.startsWith("/admin");
 
-  const sessionCookie = request.headers.get("cookie")?.includes(
-    `${SESSION_COOKIE}=`,
-  );
+  const sessionCookie = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   // Protect admin routes (except login) — redirect to login if no session cookie
   if (isAdmin && !isLogin && !sessionCookie) {

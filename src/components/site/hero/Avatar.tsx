@@ -416,24 +416,22 @@ export function Avatar({
           </mesh>
           <mesh position={[-0.17, 0.045, 0.467]}>
             <circleGeometry args={[0.108, 24]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               color="#9dd7ff"
               transparent
-              opacity={0.14}
+              opacity={0.16}
               roughness={0.08}
-              metalness={0}
-              transmission={0.4}
+              metalness={0.15}
             />
           </mesh>
           <mesh position={[0.17, 0.045, 0.467]}>
             <circleGeometry args={[0.108, 24]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               color="#9dd7ff"
               transparent
-              opacity={0.14}
+              opacity={0.16}
               roughness={0.08}
-              metalness={0}
-              transmission={0.4}
+              metalness={0.15}
             />
           </mesh>
           <mesh position={[0, 0.045, 0.47]}>

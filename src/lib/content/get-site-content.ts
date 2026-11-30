@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
@@ -149,14 +150,48 @@ export function mergeSettings(value: unknown): SiteSettings {
   };
 }
 
-/**
- * The public site always reads published content. Admin preview mode reads the
- * draft copies so editors can see unpublished changes before publishing.
- */
-export const getSiteData = cache(async (preview: boolean): Promise<PublicSiteData> => {
-  const [[profileRow], [settingsRow]] = await Promise.all([
+async function fetchSiteData(preview: boolean): Promise<PublicSiteData> {
+  const [
+    [profileRow],
+    [settingsRow],
+    projectRows,
+    experienceRows,
+    skillRows,
+    categoryRows,
+    socialRows,
+    serviceRows,
+  ] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.id, 1)).limit(1),
     db.select().from(siteSettings).where(eq(siteSettings.id, 1)).limit(1),
+    db
+      .select()
+      .from(projects)
+      .where(preview ? undefined : eq(projects.status, "published"))
+      .orderBy(asc(projects.sortOrder), desc(projects.createdAt)),
+    db
+      .select()
+      .from(experiences)
+      .where(preview ? undefined : eq(experiences.status, "published"))
+      .orderBy(asc(experiences.sortOrder), desc(experiences.createdAt)),
+    db
+      .select()
+      .from(skills)
+      .where(preview ? undefined : eq(skills.status, "published"))
+      .orderBy(asc(skills.sortOrder), asc(skills.name)),
+    db
+      .select()
+      .from(skillCategories)
+      .orderBy(asc(skillCategories.sortOrder), asc(skillCategories.name)),
+    db
+      .select()
+      .from(socialLinks)
+      .where(preview ? undefined : eq(socialLinks.status, "published"))
+      .orderBy(asc(socialLinks.sortOrder)),
+    db
+      .select()
+      .from(services)
+      .where(preview ? undefined : eq(services.status, "published"))
+      .orderBy(asc(services.sortOrder)),
   ]);
 
   const profile = mergeProfile(
@@ -165,39 +200,6 @@ export const getSiteData = cache(async (preview: boolean): Promise<PublicSiteDat
   const settings = mergeSettings(
     settingsRow ? (preview ? settingsRow.draft : settingsRow.published) : DEFAULT_SETTINGS,
   );
-
-  const [projectRows, experienceRows, skillRows, categoryRows, socialRows, serviceRows] =
-    await Promise.all([
-      db
-        .select()
-        .from(projects)
-        .where(preview ? undefined : eq(projects.status, "published"))
-        .orderBy(asc(projects.sortOrder), desc(projects.createdAt)),
-      db
-        .select()
-        .from(experiences)
-        .where(preview ? undefined : eq(experiences.status, "published"))
-        .orderBy(asc(experiences.sortOrder), desc(experiences.createdAt)),
-      db
-        .select()
-        .from(skills)
-        .where(preview ? undefined : eq(skills.status, "published"))
-        .orderBy(asc(skills.sortOrder), asc(skills.name)),
-      db
-        .select()
-        .from(skillCategories)
-        .orderBy(asc(skillCategories.sortOrder), asc(skillCategories.name)),
-      db
-        .select()
-        .from(socialLinks)
-        .where(preview ? undefined : eq(socialLinks.status, "published"))
-        .orderBy(asc(socialLinks.sortOrder)),
-      db
-        .select()
-        .from(services)
-        .where(preview ? undefined : eq(services.status, "published"))
-        .orderBy(asc(services.sortOrder)),
-    ]);
 
   const projectContent = projectRows.map(projectRowToContent);
   const featured = projectContent.filter((project) => project.featured).slice(0, 3);
@@ -217,9 +219,24 @@ export const getSiteData = cache(async (preview: boolean): Promise<PublicSiteDat
     services: serviceRows.map(serviceRowToContent),
     preview,
   };
+}
+
+const getCachedPublicSiteData = unstable_cache(
+  () => fetchSiteData(false),
+  ["public-site-data"],
+  { tags: ["site-data"], revalidate: 3600 },
+);
+
+/**
+ * The public site reads published content from Next.js Data Cache (invalidated
+ * immediately on admin mutations via `revalidateTag("site-data")`). Admin
+ * preview mode bypasses cache and reads draft copies directly.
+ */
+export const getSiteData = cache(async (preview: boolean): Promise<PublicSiteData> => {
+  return preview ? fetchSiteData(true) : getCachedPublicSiteData();
 });
 
-export const getProjectBySlug = cache(async (slug: string, preview: boolean) => {
+async function fetchProjectBySlug(slug: string, preview: boolean) {
   const [row] = await db
     .select()
     .from(projects)
@@ -229,13 +246,34 @@ export const getProjectBySlug = cache(async (slug: string, preview: boolean) => 
   if (!row) return null;
   if (row.status !== "published" && !preview) return null;
   return projectRowToContent(row);
+}
+
+const getCachedProjectBySlug = unstable_cache(
+  (slug: string) => fetchProjectBySlug(slug, false),
+  ["public-project-by-slug"],
+  { tags: ["site-data"], revalidate: 3600 },
+);
+
+export const getProjectBySlug = cache(async (slug: string, preview: boolean) => {
+  return preview ? fetchProjectBySlug(slug, true) : getCachedProjectBySlug(slug);
 });
 
+const getCachedPublishedProjectSlugs = unstable_cache(
+  async () => {
+    const rows = await db
+      .select({ slug: projects.slug, updatedAt: projects.updatedAt })
+      .from(projects)
+      .where(eq(projects.status, "published"))
+      .orderBy(desc(projects.updatedAt));
+    return rows.map((row) => ({
+      slug: row.slug,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  },
+  ["published-project-slugs"],
+  { tags: ["site-data"], revalidate: 3600 },
+);
+
 export const getPublishedProjectSlugs = cache(async () => {
-  const rows = await db
-    .select({ slug: projects.slug, updatedAt: projects.updatedAt })
-    .from(projects)
-    .where(eq(projects.status, "published"))
-    .orderBy(desc(projects.updatedAt));
-  return rows;
+  return getCachedPublishedProjectSlugs();
 });

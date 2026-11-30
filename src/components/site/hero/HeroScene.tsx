@@ -1,17 +1,15 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  ContactShadows,
-  Float,
-  Preload,
-} from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { ContactShadows, Float } from "@react-three/drei";
 import * as THREE from "three";
 import { Avatar } from "./Avatar";
 import { GlbAvatar } from "./GlbAvatar";
 import { createFloorTexture, createPanelTexture } from "./textures";
+
+const PostEffects = dynamic(() => import("./PostEffects"), { ssr: false });
 
 type SceneProps = {
   avatarMode: "procedural" | "glb";
@@ -82,10 +80,10 @@ function Particles({ count = 170, intensity = 1 }: { count?: number; intensity?:
     return [positions, colors];
   }, [count]);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!points.current) return;
     points.current.rotation.y += delta * 0.025 * intensity;
-    points.current.rotation.x = Math.sin(performance.now() * 0.00012) * 0.04;
+    points.current.rotation.x = Math.sin(clock.elapsedTime * 0.12) * 0.04;
   });
 
   return (
@@ -345,19 +343,7 @@ function SceneContent({
         />
       </group>
 
-      {effects ? (
-        <EffectComposer multisampling={0}>
-          <Bloom
-            intensity={0.5}
-            luminanceThreshold={0.32}
-            luminanceSmoothing={0.22}
-            mipmapBlur
-          />
-          <Vignette eskil={false} offset={0.16} darkness={0.52} />
-        </EffectComposer>
-      ) : null}
-
-      <Preload all />
+      {effects ? <PostEffects /> : null}
     </>
   );
 }

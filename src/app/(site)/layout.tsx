@@ -43,9 +43,19 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         Skip to content
       </a>
       <SiteHeader
-        profile={data.profile}
-        settings={data.settings}
-        socialLinks={data.socialLinks}
+        profile={{
+          name: data.profile.name,
+          initials: data.profile.initials,
+          title: data.profile.title,
+        }}
+        contactCta={data.settings.hero.contactCta}
+        contactEmail={data.settings.contact.email}
+        socialLinks={data.socialLinks.slice(0, 5).map(({ id, url, label, icon }) => ({
+          id,
+          url,
+          label,
+          icon,
+        }))}
       />
       <PreviewBanner preview={preview} />
       <main id="main" className="relative z-10">

@@ -1,5 +1,6 @@
 import type { ComponentType, CSSProperties } from "react";
 import {
+  type BrandGlyph,
   siBlender,
   siCss,
   siDocker,
@@ -33,7 +34,7 @@ import {
   siWordpress,
   siX,
   siYoutube,
-} from "simple-icons";
+} from "./brand-icons-data";
 import {
   Award,
   Briefcase,
@@ -56,12 +57,6 @@ import {
   Smartphone,
   Sparkles,
 } from "lucide-react";
-
-type BrandGlyph = {
-  title: string;
-  hex: string;
-  path: string;
-};
 
 type LucideGlyph = ComponentType<{
   className?: string;

@@ -6,6 +6,7 @@ import { ApiError, handleApiError, noStoreJson, parseBody } from "@/lib/api";
 import { requireAdminApi } from "@/lib/auth/session";
 import { logAudit } from "@/lib/auth/audit";
 import { messageStatusSchema } from "@/lib/validation/schemas";
+import { isUuid } from "@/lib/utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await requireAdminApi(request);
     const { id } = await params;
+    if (!isUuid(id)) throw new ApiError(404, "NOT_FOUND", "Message not found.");
     const payload = await parseBody(request, messageStatusSchema);
 
     const [message] = await db
@@ -45,6 +47,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await requireAdminApi(request);
     const { id } = await params;
+    if (!isUuid(id)) throw new ApiError(404, "NOT_FOUND", "Message not found.");
 
     const [message] = await db
       .delete(contactMessages)
