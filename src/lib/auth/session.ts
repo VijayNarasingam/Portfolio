@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { adminSessions, adminUsers } from "@/lib/db/schema";
 import { ApiError } from "@/lib/api";
-import { getIpHash, getUserAgent } from "./request";
+import { assertSameOrigin, getIpHash, getUserAgent } from "./request";
 
 export const SESSION_COOKIE = "vn_admin_session";
 export const CSRF_COOKIE = "vn_admin_csrf";
@@ -39,7 +39,7 @@ function sessionCookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     secure: secureCookies(),
-    sameSite: "lax" as const,
+    sameSite: "strict" as const,
     path: "/",
     maxAge,
   };
@@ -47,6 +47,9 @@ function sessionCookieOptions(maxAge: number) {
 
 function csrfCookieOptions(maxAge: number) {
   return {
+    // The CSRF cookie is intentionally readable by JavaScript so the frontend can
+    // send it as the x-csrf-token header. This means XSS can read it, which is
+    // why the session cookie is SameSite=strict and CSP blocks inline scripts.
     httpOnly: false,
     secure: secureCookies(),
     sameSite: "lax" as const,
@@ -171,18 +174,10 @@ export async function requireAdminApi(
       throw new ApiError(403, "INVALID_CSRF", "Security check failed. Refresh the page and try again.");
     }
 
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        const originUrl = new URL(origin);
-        const requestHost = request.headers.get("host");
-        if (requestHost && originUrl.host !== requestHost) {
-          throw new ApiError(403, "INVALID_ORIGIN", "Request origin is not allowed.");
-        }
-      } catch (error) {
-        if (error instanceof ApiError) throw error;
-        throw new ApiError(403, "INVALID_ORIGIN", "Request origin is not allowed.");
-      }
+    try {
+      assertSameOrigin(request);
+    } catch {
+      throw new ApiError(403, "INVALID_ORIGIN", "Request origin is not allowed.");
     }
   }
 
